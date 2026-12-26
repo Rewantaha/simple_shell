@@ -1,0 +1,73 @@
+.TH SIMPLE_SHELL 1 "December 2026" "simple_shell" "User Commands"
+.SH NAME
+hsh \- a small UNIX command line interpreter
+.SH SYNOPSIS
+.B hsh
+[\fIfile\fR]
+.SH DESCRIPTION
+.B hsh
+reads lines, splits each line into words on spaces and tabs, and runs the
+first word as a command with the rest as arguments. Commands without a slash
+are looked up on
+.BR PATH .
+Each command runs in a child process created with
+.BR fork (2)
+and
+.BR execve (2);
+the shell waits for it and keeps its exit status.
+.PP
+With no argument the shell reads standard input. When standard input is a
+terminal it prints a
+.B "$ "
+prompt before each line. With one argument it reads the commands from that
+file instead.
+.PP
+At end of input the shell exits with the status of the last command.
+.SH BUILTINS
+.TP
+.B cd \fR[\fIdir\fR]
+Change directory. With no argument, change to
+.BR HOME .
+With
+.BR \- ,
+change back to
+.BR OLDPWD .
+.TP
+.B env
+Print the environment, one
+.I NAME=value
+pair per line.
+.TP
+.B setenv \fINAME VALUE\fR [\fIOVERWRITE\fR]
+Set a variable. A third argument of
+.B 0
+leaves an existing value alone.
+.TP
+.B unsetenv \fINAME\fR
+Remove a variable.
+.TP
+.B exit \fR[\fIstatus\fR]
+Leave the shell. Without an argument the status of the last command is used.
+A non numeric argument is reported and the shell keeps running with status 2.
+.TP
+.B help
+List the builtins.
+.SH "EXIT STATUS"
+The status of the last command, 127 when a command was not found, 126 when a
+command could not be executed, and 2 for a usage error in a builtin.
+.SH ERRORS
+Messages have the shape
+.IR "prog: line: command: message" ,
+for example:
+.PP
+.nf
+./hsh: 3: nosuchcommand: not found
+./hsh: 4: cd: can't cd to /no/such/dir
+.fi
+.SH LIMITATIONS
+No quoting, escaping, pipes, redirection, command chaining or job control.
+.SH "SEE ALSO"
+.BR sh (1),
+.BR execve (2),
+.BR fork (2),
+.BR wait (2)

@@ -1,77 +1,53 @@
-#ifndef _SHELL_H_
-#define _SHELL_H_
+#ifndef SHELL_H
+#define SHELL_H
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
+#include <unistd.h>
+#include <signal.h>
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <sys/stat.h>
-#include <limits.h>
-#include <fcntl.h>
-#include <errno.h>
-
-#define READ_BUF_SIZE 1024
-#define WRITE_BUF_SIZE 1024
-#define BUF_FLUSH -1
-
-#define CMD_NORM    0
-#define CMD_OR      1
-#define CMD_AND     2
-#define CMD_CHAIN   3
-
-#define CONVERT_LOWERCASE   1
-#define CONVERT_UNSIGNED    2
-
-#define USE_GETLINE 0
-#define USE_STRTOK  0
-
-#define HIST_FILE   ".simple_shell_history"
-#define HIST_MAX    4096
 
 extern char **environ;
 
-typedef struct liststr
-{
-	int num;
-	char *str;
-	struct liststr *next;
-} list_t;
+/* the name the shell was started with, used in error messages */
+extern const char *prog_name;
 
-typedef struct my_passinfo
-{
-	char *my_arg;
-	char **my_argv;
-	char *my_path;
-	int my_argc;
-	unsigned int my_line_count;
-	int my_err_num;
-	int my_linecount_flag;
-	char *my_fname;
-	list_t *my_env;
-	list_t *my_history;
-	list_t *my_alias;
-	char **my_environ;
-	int my_env_changed;
-	int my_status;
-	char **my_cmd_buf;
-	int my_cmd_buf_type;
-	int my_readfd;
-	int my_histcount;
-} my_info_t;
+/* how many lines have been read, used in error messages */
+extern unsigned int line_count;
 
-#define MY_INFO_INIT \
-{NULL, NULL, NULL, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL, \
-0, 0, 0, 0, NULL, 0, 0}
+/* status of the last command, used by exit without an argument */
+extern int last_status;
 
-typedef struct builtin
-{
-	char *my_type;
-	int (*my_func)(my_info_t *);
-} my_builtin_table;
+/* utils.c */
+int str_len(const char *s);
+int str_cmp(const char *a, const char *b);
+char *str_dup(const char *s);
+void print_error(const char *command, const char *message,
+		 const char *detail);
 
-/* Function prototypes here */
+/* tokenize.c */
+int is_blank(const char *line);
+char **split_line(char *line);
+void free_tokens(char **tokens);
 
-#endif
+/* env.c */
+void env_init(void);
+char *env_get(const char *name);
+int env_set(const char *name, const char *value, int overwrite);
+int env_unset(const char *name);
+char **env_all(void);
+void env_print(void);
 
+/* path.c */
+char *find_command(const char *command);
+
+/* builtins.c */
+int run_builtin(char **argv, int *status);
+
+/* execute.c */
+int run_command(char **argv, int *status);
+
+#endif /* SHELL_H */
